@@ -5,6 +5,31 @@ import { CROPS } from '../crops.js';
 import { RULES } from '../config.js';
 import { drawCan, drawGlove, drawScoop, drawSeedBag } from './icons.js';
 
+/** The gardener's forearm in a rolled-up sleeve, reaching in from below-left to (x, y). */
+function arm(ctx, x, y) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#d9a27a';
+  ctx.lineWidth = 15;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, y + 6);
+  ctx.quadraticCurveTo(x - 40, y + 22, x - 62, y + 58);
+  ctx.stroke();
+  ctx.strokeStyle = '#4f7fb5';
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  ctx.moveTo(x - 58, y + 52);
+  ctx.lineTo(x - 92, y + 100);
+  ctx.stroke();
+  ctx.strokeStyle = '#3d6696';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 70, y + 42);
+  ctx.lineTo(x - 46, y + 60);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function hand(ctx, x, y) {
   ctx.fillStyle = '#e9a33a';
   ctx.beginPath();
@@ -28,9 +53,13 @@ export function drawHeldTool(ctx, state, x, y, pour, t) {
     const k = size / 60;
     const cx = x - 50;
     const cy = y - 62;
+    // The grip sits on the can's handle, which turns with the can.
+    const gx = cx + (-4 * Math.cos(tilt) + 28 * Math.sin(tilt)) * k * 0.9;
+    const gy = cy + (-4 * Math.sin(tilt) - 28 * Math.cos(tilt)) * k * 0.9;
+    arm(ctx, gx, gy);
     drawCan(ctx, cx, cy, size, tilt, state.water / RULES.canCapacity);
     ctx.shadowColor = 'transparent';
-    hand(ctx, cx - 6 * Math.cos(tilt) + 24 * Math.sin(tilt) * 0.5, cy - 34 + tilt * 4);
+    hand(ctx, gx, gy);
     if (pour > 0.3 && state.water > 0) {
       // The spout's rose sits at (43, -15) in the can's own 60-unit drawing.
       const lx = 43 * k;

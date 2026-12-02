@@ -11,7 +11,7 @@ import { beginSeason, endDay, newSeason, PHASE_DAY, PHASE_END, PHASE_NIGHT, PHAS
 import { playFor } from './audio.js';
 
 export function createController(state, fx) {
-  const game = { state, fx, pour: 0, nightK: 0, sleeping: false, lastEvent: null };
+  const game = { state, fx, pour: 0, nightK: 0, dawn: 0, lastEvent: null };
 
   function answer(ev) {
     game.lastEvent = ev;
@@ -41,6 +41,7 @@ export function createController(state, fx) {
   game.wake = () => {
     if (game.state.phase !== PHASE_NIGHT) return;
     wakeUp(game.state);
+    game.dawn = 1;
     playFor('dawn');
   };
 

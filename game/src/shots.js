@@ -31,7 +31,8 @@ export function setupShot(name, game) {
     s.water = 7;
     s.energy = 27;
     const lower = s.plots.filter((p) => p.bed >= 3 && p.crop && !p.crop.dead && !isRipe(p.crop));
-    const target = lower.find((p) => stageOf(p.crop) >= 2 && p.col === 1) ?? lower.find((p) => stageOf(p.crop) >= 2) ?? lower[0] ?? s.plots[25];
+    const target = lower.find((p) => stageOf(p.crop) >= 2 && stageOf(p.crop) < 4 && p.bed === 4)
+      ?? lower.find((p) => stageOf(p.crop) >= 2) ?? lower[0] ?? s.plots[25];
     target.moisture = Math.min(target.moisture, 1);
     game.clickAt(target.x + PLOT / 2, target.y + PLOT / 2);
     s.message = `Watering the ${target.crop ? CROPS[target.crop.kind].name : 'empty plot'}: wet soil carries into tomorrow. A heatwave is coming!`;

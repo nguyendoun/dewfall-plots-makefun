@@ -99,6 +99,15 @@ function frame(now) {
   drawEffects(ctx, fx);
   if (state.phase === PHASE_DAY) drawDaylight(ctx, state.energy / RULES.energyPerDay);
   if (state.phase === PHASE_DAY && pointer.inside && !overUi()) drawHeldTool(ctx, state, pointer.x, pointer.y, game.pour, time);
+  if (game.dawn > 0) {
+    // Morning breaks: the night's blue lifts through a warm glow.
+    game.dawn = Math.max(0, game.dawn - dt * 0.9);
+    const k = game.dawn;
+    ctx.fillStyle = `rgba(29,35,64,${Math.max(0, k - 0.5) * 1.4})`;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    ctx.fillStyle = `rgba(255,214,150,${Math.sin(k * Math.PI) * 0.35})`;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
   if (state.phase === PHASE_TITLE) drawTitle(ctx, time);
   if (state.phase === PHASE_NIGHT) drawNight(ctx, state, game.nightK, time);
   if (state.phase === PHASE_END) drawSeasonEnd(ctx, state, time);
