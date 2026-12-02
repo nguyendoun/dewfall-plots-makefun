@@ -1,134 +1,117 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
-
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
-
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+// Dewfall Plots: boots the canvas, wires input to the controller, and runs the frame loop that
+// draws the garden, the interface, the effects, the held tool and the day's overlays in order.
+import { LAYOUT, PLOT, RULES, VIEW } from './config.js';
+import { newSeason, PHASE_DAY, PHASE_END, PHASE_NIGHT, PHASE_TITLE } from './season.js';
+import { createController } from './controller.js';
+import { createEffects, drawEffects, stepEffects } from './effects.js';
+import { bindInput } from './input.js';
+import { tickMusic } from './audio.js';
+import { plotAt } from './garden.js';
+import { basketCells, inside, SLEEP_BUTTON, seedRows, toolButtons } from './layout.js';
+import { drawGarden, plotTooltip } from './render/scene.js';
+import { drawCalendar, drawPouch, drawShed, drawTicker } from './render/hud.js';
+import { drawHeldTool } from './render/held-tool.js';
+import { drawDaylight, drawNight, drawRain, drawSeasonEnd, drawTitle } from './render/overlays.js';
+import { setupShot } from './shots.js';
 
 const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
+const params = new URLSearchParams(location.search);
+const seed = Number(params.get('seed') ?? 1) || 1;
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
+const state = newSeason(seed);
+const fx = createEffects();
+const game = createController(state, fx);
+const pointer = bindInput(canvas, game, VIEW);
+
+const shot = params.get('shot');
+if (shot) {
+  const pose = setupShot(shot, game);
+  if (pose) {
+    pointer.x = pose.x;
+    pointer.y = pose.y;
+    pointer.inside = true;
+    game.pour = pose.pour;
+    game.holdPour = pose.pour > 0;
   }
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const scale = Math.min(window.innerWidth / VIEW.width, window.innerHeight / VIEW.height);
+  const w = Math.floor(VIEW.width * scale);
+  const h = Math.floor(VIEW.height * scale);
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  canvas.style.left = `${Math.floor((window.innerWidth - w) / 2)}px`;
+  canvas.style.top = `${Math.floor((window.innerHeight - h) / 2)}px`;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/** What the pointer is over, for hover highlights and the message line. */
+function hoverInfo() {
+  if (!pointer.inside || state.phase !== PHASE_DAY) return { plot: null, id: null };
+  const plot = plotAt(state.plots, pointer.x, pointer.y);
+  if (plot) return { plot, id: null, text: plotTooltip(plot) };
+  for (const b of toolButtons()) if (inside(b, pointer.x, pointer.y)) return { id: b.id };
+  for (const r of seedRows()) if (inside(r, pointer.x, pointer.y)) return { id: r.id };
+  for (const c of basketCells()) if (inside(c, pointer.x, pointer.y)) return { id: c.id, text: 'Click to sell just this crop.' };
+  if (inside(SLEEP_BUTTON, pointer.x, pointer.y)) return { id: 'sleep', text: 'End the day: plants grow overnight if their soil is wet.' };
+  return { plot: null, id: null };
 }
 
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+function overUi() {
+  return pointer.x < LAYOUT.garden.x || pointer.x > LAYOUT.garden.x + LAYOUT.garden.w || pointer.y < LAYOUT.garden.y;
 }
 
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
+let last = performance.now();
+let time = 0;
+let frames = 0;
+let lastStatus = '';
 
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  time += dt;
+  stepEffects(fx, dt);
+  if (!game.holdPour) game.pour = Math.max(0, game.pour - dt * 2.2);
+  if (state.phase === PHASE_NIGHT) game.nightK = Math.min(1, game.nightK + dt * 1.4);
+  tickMusic();
+
+  const scale = canvas.width / VIEW.width;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#2f4a2f';
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  const hover = hoverInfo();
+  ctx.save();
+  if (fx.shake > 0) ctx.translate(Math.sin(time * 90) * 3 * (fx.shake / 0.18), 0);
+  drawGarden(ctx, state, time, hover.plot);
+  if (state.phase !== PHASE_TITLE && state.weather[state.day] === 'rain' && state.phase === PHASE_DAY) drawRain(ctx, time, LAYOUT.garden);
+  ctx.restore();
+  drawCalendar(ctx, state);
+  drawPouch(ctx, state, hover.id);
+  drawShed(ctx, state, hover.id);
+  drawTicker(ctx, hover.text && !game.holdPour ? hover.text : state.message);
+  drawEffects(ctx, fx);
+  if (state.phase === PHASE_DAY) drawDaylight(ctx, state.energy / RULES.energyPerDay);
+  if (state.phase === PHASE_DAY && pointer.inside && !overUi()) drawHeldTool(ctx, state, pointer.x, pointer.y, game.pour, time);
+  if (state.phase === PHASE_TITLE) drawTitle(ctx, time);
+  if (state.phase === PHASE_NIGHT) drawNight(ctx, state, game.nightK, time);
+  if (state.phase === PHASE_END) drawSeasonEnd(ctx, state, time);
+  canvas.style.cursor = state.phase === PHASE_DAY && pointer.inside && !overUi() ? 'none' : 'default';
+
+  if (state.message !== lastStatus) {
+    lastStatus = state.message;
+    status.textContent = state.message;
   }
-
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
-
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
-
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
-  }
-
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
-      }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
-  }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
-  });
-
-  announce('Block Dodger. Press Space or click to start.');
+  frames += 1;
+  if (shot && frames === 12) window.__shotReady = true;
   requestAnimationFrame(frame);
 }
+requestAnimationFrame(frame);
 
-if (shot) runShot(shot);
-else runGame();
+window.__dewfall = { state, game, pointer, PLOT };

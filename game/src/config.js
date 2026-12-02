@@ -1,61 +1,83 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Fixed numbers of Dewfall Plots: the logical screen, where every panel sits, the palette and the
+// rules of a season. Everything else reads from here so the look and the balance live in one file.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+/** The game draws on a 1280 x 720 logical canvas and scales it to the window. */
+export const VIEW = { width: 1280, height: 720 };
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
+/** Size of one plot (a square of soil in a bed), in logical pixels. */
+export const PLOT = 78;
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+/** Screen areas: the calendar across the top, the pouch on the left, tools on the right, the garden between. */
+export const LAYOUT = {
+  calendar: { x: 0, y: 0, w: 1280, h: 92 },
+  pouch: { x: 12, y: 104, w: 214, h: 604 },
+  shed: { x: 1054, y: 104, w: 214, h: 604 },
+  garden: { x: 238, y: 104, w: 804, h: 556 },
+  ticker: { x: 238, y: 668, w: 804, h: 40 },
+  /** The six raised beds: three across, two down, each 3 x 2 plots. */
+  beds: { cols: 3, rows: 2, plotCols: 3, plotRows: 2, gapX: 30, gapY: 64, top: 160, left: 264 },
+  well: { x: 958, y: 600, r: 34 },
+  compost: { x: 262, y: 586, w: 80, h: 46 },
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
-
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
-
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
+/** Dewfall's own colours: loam, sage, parchment and lantern gold. */
 export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
+  grassA: '#86ab5c',
+  grassB: '#7a9f52',
+  grassDark: '#5f8443',
+  path: '#d9c49a',
+  pathEdge: '#bba57a',
+  soilDry: '#b7845a',
+  soilDamp: '#8a5d3c',
+  soilWet: '#5d3c27',
+  soilRich: '#3f2a1d',
+  plank: '#c98f55',
+  plankDark: '#8b5a32',
+  plankLight: '#e2b27a',
+  paper: '#f7eed6',
+  paperDark: '#eadbb5',
+  paperEdge: '#c9b07e',
+  ink: '#3a2a20',
+  inkSoft: '#7a6450',
+  teal: '#2e8c7f',
+  tealDark: '#1f6359',
+  gold: '#f0b437',
+  rose: '#d65a6c',
+  sky: '#9fd3e6',
+  water: '#4aa3d8',
+  waterDark: '#2c6f9e',
+  leaf: '#5aa04a',
+  leafDark: '#3c7a35',
+  leafLight: '#8fcc63',
+  night: '#1d2340',
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+/** The rules of one season. */
+export const RULES = {
+  seasonDays: 28,
+  energyPerDay: 36,
+  canCapacity: 10,
+  startCoins: 50,
+  /** Coins the season ledger asks for: reach it by the last night to earn the Golden Trowel. */
+  goal: 3000,
+  /** Moisture a plot holds, 0 (dust) to 3 (soaked); watering adds 2, a sunny night takes 1, a hot one 2. */
+  maxMoisture: 3,
+  waterPerPour: 2,
+  /** Soil richness 0..3: every harvest spends 1, a scoop of compost gives 2. Rich soil yields more. */
+  maxFertility: 3,
+  compostPerScoop: 2,
+  /** Nights a thirsty plant survives with dry soil before it withers. */
+  dryNightsToWilt: 1,
+  dryNightsToDie: 3,
+  /** Energy each action costs. */
+  cost: { plant: 1, water: 1, harvest: 1, compost: 1, clear: 1, refill: 0 },
+};
 
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+/** Keys: tool by number row letters, seeds by 1-5, Enter or N to sleep. */
+export const KEYS = {
+  tools: { q: 'seed', w: 'can', e: 'hand', r: 'compost' },
+  sleep: ['Enter', 'n', 'N'],
+  sell: ['s', 'S'],
+  refill: ['f', 'F'],
+  mute: ['m', 'M'],
+};

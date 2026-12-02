@@ -1,53 +1,70 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+// Mouse and keyboard: maps the pointer from the window to the 1280 x 720 logical screen, keeps
+// track of where it is and whether it is held, and turns clicks and keys into controller commands.
+// Holding the button and dragging waters (or sows) every plot the can passes over.
+import { KEYS } from './config.js';
+import { unlockAudio, toggleMute } from './audio.js';
+import { plotAt } from './garden.js';
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+export function bindInput(canvas, game, view) {
+  const pointer = { x: 640, y: 360, down: false, inside: false, lastPlot: null };
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+  function toLogical(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * view.width, y: ((e.clientY - r.top) / r.height) * view.height };
+  }
 
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
-
-  window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
+  canvas.addEventListener('pointermove', (e) => {
+    const p = toLogical(e);
+    pointer.x = p.x;
+    pointer.y = p.y;
+    pointer.inside = true;
+    if (pointer.down && game.state.phase === 'day') {
+      const plot = plotAt(game.state.plots, p.x, p.y);
+      if (plot && plot !== pointer.lastPlot) {
+        pointer.lastPlot = plot;
+        game.clickAt(p.x, p.y);
+      }
+    }
   });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
+  canvas.addEventListener('pointerleave', () => {
+    pointer.inside = false;
+    pointer.down = false;
   });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    const p = toLogical(e);
+    pointer.x = p.x;
+    pointer.y = p.y;
+    pointer.down = true;
+    pointer.lastPlot = plotAt(game.state.plots, p.x, p.y);
+    game.clickAt(p.x, p.y);
   });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
+  window.addEventListener('pointerup', () => {
+    pointer.down = false;
+    pointer.lastPlot = null;
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.addEventListener('keydown', (e) => {
+    unlockAudio();
+    const k = e.key;
+    if (KEYS.sleep.includes(k) || (k === ' ' && game.state.phase !== 'day')) {
+      game.proceed();
+      e.preventDefault();
+      return;
+    }
+    if (game.state.phase !== 'day') return;
+    if (k >= '1' && k <= '5') game.seedByIndex(Number(k) - 1);
+    const tool = KEYS.tools[k.toLowerCase()];
+    if (tool) game.selectTool(tool);
+    if (KEYS.refill.includes(k)) game.refill();
+    if (KEYS.sell.includes(k)) game.sell();
+    if (KEYS.mute.includes(k)) game.state.message = toggleMute() ? 'Sound off.' : 'Sound on.';
+    if (k === ' ' && pointer.inside) {
+      game.clickAt(pointer.x, pointer.y);
+      e.preventDefault();
+    }
   });
 
-  return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
-    },
-  };
+  return pointer;
 }
