@@ -76,7 +76,8 @@ export function drawCalendar(ctx, state) {
     const past = d < state.day;
     const today = d === state.day;
     const fair = fairOn(d);
-    let fill = '#f7eed6';
+    // Each week of the season has its own paper tint.
+    let fill = ['#f7eed6', '#eef4da', '#fbecc9', '#f8e2d2'][Math.floor((d - 1) / 7)];
     if (past) fill = '#b9c4a8';
     if (fair) fill = past ? '#c9b98f' : '#ffe6a8';
     if (today) fill = '#fff8e2';

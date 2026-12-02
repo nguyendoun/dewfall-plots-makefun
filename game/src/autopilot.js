@@ -18,7 +18,7 @@ function seedPlanFor(day) {
   }
   if (day <= 4) plan.push('twinepod');
   if (day <= 22) plan.push('blushroot', 'butterleaf');
-  else if (day <= 24) plan.push('blushroot');
+  else if (day <= RULES.seasonDays - CROPS.blushroot.days) plan.push('blushroot');
   return plan;
 }
 
