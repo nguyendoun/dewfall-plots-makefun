@@ -27,6 +27,12 @@ function holdFor(day, crop) {
   return fair && fair.day - day <= 6 && fair.day !== day;
 }
 
+/** A ripe crop whose fair is a night or two away stays in the ground (watered) until then. */
+function waitInGround(day, crop) {
+  const fair = FAIRS.find((f) => f.crop === crop && f.day > day);
+  return Boolean(fair && fair.day - day <= 2 && CROPS[crop].regrow === 0);
+}
+
 /** Plays one day: returns the events it caused (the last ones are used by the shots). */
 export function playDay(state) {
   const events = [];
@@ -36,7 +42,7 @@ export function playDay(state) {
   };
   for (const p of state.plots) {
     if (p.crop && p.crop.dead) act(clearPlot(state, p));
-    else if (p.crop && isRipe(p.crop)) act(harvestPlot(state, p));
+    else if (p.crop && isRipe(p.crop) && !waitInGround(state.day, p.crop.kind)) act(harvestPlot(state, p));
   }
   for (const id of Object.keys(state.basket)) if (!holdFor(state.day, id)) act(sellCrop(state, id));
   const plan = seedPlanFor(state.day);

@@ -140,6 +140,23 @@ function drawPlotSoil(ctx, p, hovered) {
     ctx.arc(x + 5 + rnd() * (s - 10), y + 5 + rnd() * (s - 10), 1.3 + rnd() * 1.2, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (p.moisture === 0) {
+    // Parched: pale cracks across the dust.
+    ctx.strokeStyle = 'rgba(240,215,170,0.55)';
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 4; i += 1) {
+      let cx = x + 10 + rnd() * (s - 20);
+      let cy = y + 10 + rnd() * (s - 20);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let k = 0; k < 3; k += 1) {
+        cx += (rnd() - 0.5) * 18;
+        cy += (rnd() - 0.5) * 18;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+  }
   if (p.moisture >= 2) {
     ctx.fillStyle = 'rgba(160,210,255,0.18)';
     ctx.beginPath();

@@ -27,7 +27,7 @@ export const PALETTE = {
   grassDark: '#5f8443',
   path: '#d9c49a',
   pathEdge: '#bba57a',
-  soilDry: '#b7845a',
+  soilDry: '#a9774c',
   soilDamp: '#8a5d3c',
   soilWet: '#5d3c27',
   soilRich: '#3f2a1d',
@@ -59,7 +59,7 @@ export const RULES = {
   canCapacity: 10,
   startCoins: 50,
   /** Coins the season ledger asks for: reach it by the last night to earn the Golden Trowel. */
-  goal: 3000,
+  goal: 4000,
   /** Moisture a plot holds, 0 (dust) to 3 (soaked); watering adds 2, a sunny night takes 1, a hot one 2. */
   maxMoisture: 3,
   waterPerPour: 2,

@@ -24,25 +24,33 @@ export function drawHeldTool(ctx, state, x, y, pour, t) {
   ctx.shadowOffsetY = 6;
   if (state.tool === 'can') {
     const tilt = 0.15 + pour * 0.55;
-    const cx = x - 38;
-    const cy = y - 46;
-    drawCan(ctx, cx, cy, 78, tilt, state.water / RULES.canCapacity);
+    const size = 100;
+    const k = size / 60;
+    const cx = x - 50;
+    const cy = y - 62;
+    drawCan(ctx, cx, cy, size, tilt, state.water / RULES.canCapacity);
     ctx.shadowColor = 'transparent';
-    hand(ctx, cx - 4, cy - 26);
+    hand(ctx, cx - 6 * Math.cos(tilt) + 24 * Math.sin(tilt) * 0.5, cy - 34 + tilt * 4);
     if (pour > 0.3 && state.water > 0) {
-      // The spout's rose sits at (43, -15) in the can's own 60-unit drawing, scaled to 78.
-      const lx = 43 * 1.3;
-      const ly = -15 * 1.3;
+      // The spout's rose sits at (43, -15) in the can's own 60-unit drawing.
+      const lx = 43 * k;
+      const ly = -15 * k;
       const sx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
       const sy = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-      ctx.strokeStyle = 'rgba(124,201,242,0.85)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 6; i += 1) {
-        const off = ((t * 9 + i * 0.37) % 1);
-        ctx.beginPath();
-        ctx.moveTo(sx + (i - 2.5) * 2, sy + off * 30);
-        ctx.lineTo(sx + (i - 2.5) * 2.6 - 2, sy + off * 30 + 8);
-        ctx.stroke();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 7; i += 1) {
+        const spread = (i - 3) * 2.4;
+        for (let j = 0; j < 3; j += 1) {
+          const off = (t * 2.6 + i * 0.29 + j / 3) % 1;
+          const px = sx + spread * (1 + off * 1.6) - off * 6;
+          const py = sy + 4 + off * 44;
+          ctx.strokeStyle = `rgba(150,215,250,${0.95 - off * 0.5})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - 1.5, py + 9);
+          ctx.stroke();
+        }
       }
     }
   } else if (state.tool === 'seed') {

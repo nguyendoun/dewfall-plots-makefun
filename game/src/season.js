@@ -13,9 +13,11 @@ export const PHASE_END = 'end';
 export function newSeason(seed = 1) {
   const seeds = {};
   const basket = {};
+  const ledgerBy = {};
   for (const id of CROP_ORDER) {
     seeds[id] = 0;
     basket[id] = 0;
+    ledgerBy[id] = { n: 0, coins: 0 };
   }
   seeds.blushroot = 6;
   seeds.butterleaf = 3;
@@ -32,6 +34,7 @@ export function newSeason(seed = 1) {
     earned: 0,
     seeds,
     basket,
+    ledgerBy,
     compost: 3,
     scraps: 0,
     tool: 'seed',

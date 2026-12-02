@@ -121,14 +121,18 @@ export function drawSeasonEnd(ctx, state, time) {
   ctx.beginPath();
   ctx.roundRect(x + 80, y + 124, Math.max(18, 460 * f), 18, 9);
   ctx.fill();
-  t(ctx, `${res.harvested} crops picked`, VIEW.width / 2, y + 182, 18, PALETTE.inkSoft);
+  t(ctx, `${res.harvested} crops picked · what each crop brought in:`, VIEW.width / 2, y + 182, 18, PALETTE.inkSoft);
   CROP_ORDER.forEach((id, i) => {
-    drawProduce(ctx, id, VIEW.width / 2 - 200 + i * 100, y + 236 + Math.sin(time * 2 + i) * 3, 46);
-    t(ctx, CROPS[id].name, VIEW.width / 2 - 200 + i * 100, y + 282, 12, PALETTE.inkSoft);
+    const cx = VIEW.width / 2 - 220 + i * 110;
+    const book = state.ledgerBy[id];
+    drawProduce(ctx, id, cx, y + 228 + Math.sin(time * 2 + i) * 3, 46);
+    t(ctx, CROPS[id].name, cx, y + 270, 13, PALETTE.inkSoft);
+    t(ctx, `${book.coins}c`, cx, y + 292, 17, '#8a4f0e', 'center', 'bold');
+    t(ctx, `${book.n} sold`, cx, y + 309, 12, PALETTE.inkSoft);
   });
-  t(ctx, 'Your title:', VIEW.width / 2, y + 330, 18, PALETTE.inkSoft, 'center', 'italic');
-  t(ctx, res.title, VIEW.width / 2, y + 370, 32, '#8a4f0e', 'center', 'bold');
-  t(ctx, 'Press Enter for a new season', VIEW.width / 2, y + 428, 17, '#2e8c7f', 'center', 'bold');
+  t(ctx, 'Your title:', VIEW.width / 2, y + 352, 18, PALETTE.inkSoft, 'center', 'italic');
+  t(ctx, res.title, VIEW.width / 2, y + 392, 32, '#8a4f0e', 'center', 'bold');
+  t(ctx, 'Press Enter for a new season', VIEW.width / 2, y + 438, 17, '#2e8c7f', 'center', 'bold');
 }
 
 /** Late in the day the light warms: the less energy left, the more golden the garden. */

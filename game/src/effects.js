@@ -28,13 +28,13 @@ export function effectFor(fx, ev) {
   const cy = p ? p.y + PLOT / 2 : 0;
   if (ev.kind === 'sow') {
     burst(fx, cx, cy + 14, 14, '#5d3c27', 70, 260, 0.5, 3.5);
-    floatText(fx, cx, cy - 10, ev.text, '#fff3c9');
+    floatText(fx, cx, cy - 6, 'sown', '#fff3c9');
   } else if (ev.kind === 'water') {
     for (let i = 0; i < 16; i += 1) {
       fx.parts.push({ x: cx + 22 + Math.random() * 10, y: cy - 34 + Math.random() * 8, vx: -40 - Math.random() * 60, vy: 40 + Math.random() * 80, g: 500, life: 0.45, max: 0.45, colour: '#7cc9f2', size: 2.5 + Math.random() * 2 });
     }
     fx.parts.push({ ring: true, x: cx, y: cy + 14, life: 0.6, max: 0.6, colour: 'rgba(160,220,255,', size: 30 });
-    floatText(fx, cx, cy - 10, '+water', '#cdeeff');
+    floatText(fx, cx + 4, cy + 46, '+water', '#cdeeff');
   } else if (ev.kind === 'harvest') {
     burst(fx, cx, cy, 18, '#fff1a8', 120, 120, 0.7, 3);
     const cell = basketCells().find((c) => c.id === ev.crop);

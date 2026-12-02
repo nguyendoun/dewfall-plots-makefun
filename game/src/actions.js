@@ -99,6 +99,14 @@ export function refillCan(state) {
   return { ok: true, kind: 'refill', text: 'Can filled at the well.' };
 }
 
+/** Notes a sale for today's report and the season's ledger by crop. */
+function record(state, id, n, coins) {
+  state.sales.push({ crop: id, n, coins });
+  const book = state.ledgerBy[id];
+  book.n += n;
+  book.coins += coins;
+}
+
 /** Sells the whole basket at today's prices (double for the fair's crop). */
 export function sellBasket(state) {
   let coins = 0;
@@ -109,7 +117,7 @@ export function sellBasket(state) {
     const each = priceOn(state.day, id, CROPS[id].price);
     coins += n * each;
     count += n;
-    state.sales.push({ crop: id, n, coins: n * each });
+    record(state, id, n, n * each);
     state.basket[id] = 0;
   }
   if (count === 0) return refuse('The basket is empty.');
@@ -126,7 +134,7 @@ export function sellCrop(state, id) {
   state.basket[id] = 0;
   state.coins += n * each;
   state.earned += n * each;
-  state.sales.push({ crop: id, n, coins: n * each });
+  record(state, id, n, n * each);
   return { ok: true, kind: 'sell', coins: n * each, text: `Sold ${n} ${CROPS[id].name} for ${n * each}.` };
 }
 

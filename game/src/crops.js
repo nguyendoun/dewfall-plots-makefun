@@ -27,7 +27,7 @@ export const CROPS = {
     thirst: 1, hardy: 2, regrow: 0, colour: '#e5482f', note: 'Shrugs off drought. Fair on day 21.',
   },
   lanternsquash: {
-    id: 'lanternsquash', name: 'Lantern Squash', key: '5', seedCost: 24, price: 95, days: 12, yield: 1,
+    id: 'lanternsquash', name: 'Glowsquash', key: '5', seedCost: 24, price: 80, days: 12, yield: 1,
     thirst: 2, hardy: 0, regrow: 0, colour: '#f08a24', note: 'Thirsty and slow. Fair on day 28.',
   },
 };
