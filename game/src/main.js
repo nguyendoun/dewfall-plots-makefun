@@ -80,6 +80,9 @@ function frame(now) {
   stepEffects(fx, dt);
   if (!game.holdPour) game.pour = Math.max(0, game.pour - dt * 2.2);
   if (state.phase === PHASE_NIGHT) game.nightK = Math.min(1, game.nightK + dt * 1.4);
+  if (state.phase === PHASE_DAY && game.dawn < 0.6) {
+    for (const p of state.plots) if (p.pop > 0) p.pop = shot ? 0 : Math.max(0, p.pop - dt * 1.8);
+  }
   tickMusic();
 
   const scale = canvas.width / VIEW.width;

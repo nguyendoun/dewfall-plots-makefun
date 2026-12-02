@@ -17,7 +17,7 @@ export function createPlots() {
         plots.push({
           id: plots.length, bed, col, row,
           x: bx + col * PLOT, y: by + row * PLOT,
-          moisture: 1, fertility: 2, crop: null, splash: 0,
+          moisture: 1, fertility: 2, crop: null, splash: 0, pop: 0,
         });
       }
     }
@@ -64,6 +64,7 @@ export function growOvernight(plots, weather) {
         if (!wasRipe) {
           crop.growth = Math.min(def.days, crop.growth + (p.fertility === 0 ? 0.5 : 1));
           report.grew += 1;
+          p.pop = 1;
           if (isRipe(crop)) report.ripened.push(def.name);
         } else {
           crop.sinceRipe += 1;

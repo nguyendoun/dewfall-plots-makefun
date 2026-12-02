@@ -279,6 +279,31 @@ function drawRipeSparkle(ctx, p, t) {
   ctx.fill();
 }
 
+/** A small bubble with a drop over a plant whose soil is too dry for tonight. */
+function drawThirstBubble(ctx, p, t) {
+  const bob = Math.sin(t * 5 + p.id) * 2;
+  const x = p.x + 16;
+  const y = p.y + 14 + bob;
+  ctx.fillStyle = '#fff8e2';
+  ctx.strokeStyle = '#b0563f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 3, y + 9);
+  ctx.lineTo(x - 7, y + 15);
+  ctx.lineTo(x + 2, y + 9.5);
+  ctx.fill();
+  ctx.fillStyle = '#3d8fd0';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 6);
+  ctx.quadraticCurveTo(x + 6, y + 1, x, y + 5);
+  ctx.quadraticCurveTo(x - 6, y + 1, x, y - 6);
+  ctx.fill();
+}
+
 /** The whole garden: lawn, beds, soil, plants, well and bin. */
 export function drawGarden(ctx, state, t, hover) {
   if (!lawn) lawn = paintLawn();
@@ -292,8 +317,20 @@ export function drawGarden(ctx, state, t, hover) {
   for (const p of state.plots) {
     if (!p.crop) continue;
     const stage = stageOf(p.crop);
-    drawPlant(ctx, p.crop, stage, p.x + PLOT / 2, p.y + PLOT / 2 + 16, t, p.id);
+    const bx = p.x + PLOT / 2;
+    const by = p.y + PLOT / 2 + 16;
+    ctx.save();
+    if (p.pop > 0) {
+      // A plant that grew overnight springs up as morning comes.
+      const s = 1 + 0.22 * Math.sin(p.pop * Math.PI);
+      ctx.translate(bx, by);
+      ctx.scale(s, s);
+      ctx.translate(-bx, -by);
+    }
+    drawPlant(ctx, p.crop, stage, bx, by, t, p.id);
+    ctx.restore();
     if (isRipe(p.crop)) drawRipeSparkle(ctx, p, t);
+    else if (!p.crop.dead && p.moisture < CROPS[p.crop.kind].thirst) drawThirstBubble(ctx, p, t);
   }
   drawWell(ctx, t);
   drawCompostBin(ctx, state);
