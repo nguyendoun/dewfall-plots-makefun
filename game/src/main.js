@@ -7,7 +7,9 @@ import { createEffects, drawEffects, stepEffects } from './effects.js';
 import { bindInput } from './input.js';
 import { tickMusic } from './audio.js';
 import { plotAt } from './garden.js';
-import { basketCells, inside, SLEEP_BUTTON, seedRows, toolButtons } from './layout.js';
+import { basketCells, calendarCells, inside, SLEEP_BUTTON, seedRows, toolButtons } from './layout.js';
+import { fairOn, isForecast, WEATHER } from './calendar.js';
+import { CROPS } from './crops.js';
 import { drawGarden, plotTooltip } from './render/scene.js';
 import { drawCalendar, drawPouch, drawShed, drawTicker } from './render/hud.js';
 import { drawHeldTool } from './render/held-tool.js';
@@ -61,6 +63,13 @@ function hoverInfo() {
   for (const r of seedRows()) if (inside(r, pointer.x, pointer.y)) return { id: r.id };
   for (const c of basketCells()) if (inside(c, pointer.x, pointer.y)) return { id: c.id, text: 'Click to sell just this crop.' };
   if (inside(SLEEP_BUTTON, pointer.x, pointer.y)) return { id: 'sleep', text: 'End the day: plants grow overnight if their soil is wet.' };
+  for (const c of calendarCells()) {
+    if (!inside(c, pointer.x, pointer.y)) continue;
+    const fair = fairOn(c.day);
+    const fairText = fair ? `${fair.name}: ${CROPS[fair.crop].name} sells for double.` : 'An ordinary market day.';
+    const sky = isForecast(state.day, c.day) ? WEATHER[state.weather[c.day]].name : 'weather not yet known';
+    return { id: null, text: `Day ${c.day} · ${sky} · ${fairText}` };
+  }
   return { plot: null, id: null };
 }
 

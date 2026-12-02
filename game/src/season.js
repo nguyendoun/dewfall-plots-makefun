@@ -63,6 +63,7 @@ export function endDay(state) {
   state.report = report;
   state.sales = [];
   state.phase = PHASE_NIGHT;
+  state.message = report.grew > 0 ? 'The garden sleeps, and grows in the dark.' : 'A quiet night over the beds.';
   return report;
 }
 

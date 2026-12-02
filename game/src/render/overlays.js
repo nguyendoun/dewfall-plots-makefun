@@ -73,10 +73,10 @@ export function drawTitle(ctx, time, saved) {
 /** Night falls: `k` 0..1 fades it in. The report card says what the night did. */
 export function drawNight(ctx, state, k, time) {
   const r = state.report;
-  ctx.fillStyle = `rgba(29,35,64,${0.78 * k})`;
+  ctx.fillStyle = `rgba(29,35,64,${0.66 * k})`;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   stars(ctx, time, k);
-  drawMoon(ctx, 1150, 150 - 30 * k, 34);
+  drawMoon(ctx, 990, 190 - 40 * k, 30);
   if (k < 0.6 || !r) return;
   ctx.globalAlpha = Math.min(1, (k - 0.6) / 0.4);
   const x = VIEW.width / 2 - 270;
