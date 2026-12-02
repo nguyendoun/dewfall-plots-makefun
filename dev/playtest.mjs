@@ -91,6 +91,21 @@ await page.keyboard.press('s');
 await click(12 + 214 - 44 + 15, 104 + 40 + 12 + 14);
 console.log('sold+bought', await info());
 await page.screenshot({ path: join(out, 'play-3-after.png') });
+// Reload: the title offers to continue, and Enter brings the same garden back.
+await page.reload();
+await page.waitForTimeout(300);
+await page.screenshot({ path: join(out, 'play-4-continue.png') });
+await page.keyboard.press('Enter');
+console.log('continued', await info());
+// Play on to the end of the season by sleeping, to reach the ledger.
+for (let d = 0; d < 30; d += 1) {
+  const s = await info();
+  if (s.phase === 'end') break;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(s.phase === 'day' ? 750 : 50);
+}
+console.log('end', (await info()).phase, (await info()).day);
+await page.screenshot({ path: join(out, 'play-5-end.png') });
 console.log('errors', errors);
 await browser.close();
 server.close();

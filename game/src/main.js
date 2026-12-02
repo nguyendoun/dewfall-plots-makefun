@@ -20,12 +20,12 @@ const status = document.getElementById('status');
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1) || 1;
 
+const shot = params.get('shot');
 const state = newSeason(seed);
 const fx = createEffects();
-const game = createController(state, fx);
+const game = createController(state, fx, !shot);
 const pointer = bindInput(canvas, game, VIEW);
 
-const shot = params.get('shot');
 if (shot) {
   const pose = setupShot(shot, game);
   if (pose) {
@@ -108,7 +108,7 @@ function frame(now) {
     ctx.fillStyle = `rgba(255,214,150,${Math.sin(k * Math.PI) * 0.35})`;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
-  if (state.phase === PHASE_TITLE) drawTitle(ctx, time);
+  if (state.phase === PHASE_TITLE) drawTitle(ctx, time, game.saved);
   if (state.phase === PHASE_NIGHT) drawNight(ctx, state, game.nightK, time);
   if (state.phase === PHASE_END) drawSeasonEnd(ctx, state, time);
   canvas.style.cursor = state.phase === PHASE_DAY && pointer.inside && !overUi() ? 'none' : 'default';

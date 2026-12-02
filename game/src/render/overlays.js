@@ -40,7 +40,7 @@ function sheet(ctx, x, y, w, h) {
   ctx.stroke();
 }
 
-export function drawTitle(ctx, time) {
+export function drawTitle(ctx, time, saved) {
   ctx.fillStyle = 'rgba(29,35,64,0.55)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const x = VIEW.width / 2 - 300;
@@ -60,7 +60,13 @@ export function drawTitle(ctx, time) {
   lines.forEach((s, i) => t(ctx, s, VIEW.width / 2, 390 + i * 27, 17, PALETTE.ink));
   const pulse = 0.75 + 0.25 * Math.sin(time * 3);
   ctx.globalAlpha = pulse;
-  t(ctx, 'Click or press Enter to begin', VIEW.width / 2, 538, 21, '#2e8c7f', 'center', 'bold');
+  if (saved) {
+    t(ctx, `Click or press Enter to continue day ${saved.day}`, VIEW.width / 2, 530, 21, '#2e8c7f', 'center', 'bold');
+    ctx.globalAlpha = 1;
+    t(ctx, 'or press Backspace for a new season', VIEW.width / 2, 556, 14, PALETTE.inkSoft, 'center', 'italic');
+  } else {
+    t(ctx, 'Click or press Enter to begin', VIEW.width / 2, 538, 21, '#2e8c7f', 'center', 'bold');
+  }
   ctx.globalAlpha = 1;
 }
 

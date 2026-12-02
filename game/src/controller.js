@@ -9,9 +9,11 @@ import { plotAt } from './garden.js';
 import { basketCells, inside, SELL_BUTTON, SLEEP_BUTTON, seedRows, toolButtons } from './layout.js';
 import { beginSeason, endDay, newSeason, PHASE_DAY, PHASE_END, PHASE_NIGHT, PHASE_TITLE, wakeUp } from './season.js';
 import { playFor } from './audio.js';
+import { clearSave, loadSeason, saveSeason } from './save.js';
 
-export function createController(state, fx) {
-  const game = { state, fx, pour: 0, nightK: 0, dawn: 0, lastEvent: null };
+/** `persist`: keep the season in localStorage (off for the screenshot scenes). */
+export function createController(state, fx, persist = true) {
+  const game = { state, fx, pour: 0, nightK: 0, dawn: 0, lastEvent: null, persist, saved: persist ? loadSeason() : null };
 
   function answer(ev) {
     game.lastEvent = ev;
@@ -43,15 +45,33 @@ export function createController(state, fx) {
     wakeUp(game.state);
     game.dawn = 1;
     playFor('dawn');
+    if (game.state.phase === PHASE_DAY && game.persist) saveSeason(game.state);
+    if (game.state.phase === PHASE_END && game.persist) clearSave();
   };
 
   game.start = () => {
-    if (game.state.phase === PHASE_TITLE) beginSeason(game.state);
-    else if (game.state.phase === PHASE_END) {
+    if (game.state.phase === PHASE_TITLE && game.saved) {
+      Object.assign(game.state, game.saved);
+      game.saved = null;
+      game.state.phase = PHASE_DAY;
+      game.state.message = `Welcome back. Day ${game.state.day}: the beds kept their water and their growth.`;
+      game.dawn = 1;
+    } else if (game.state.phase === PHASE_TITLE) {
+      beginSeason(game.state);
+      if (game.persist) saveSeason(game.state);
+    } else if (game.state.phase === PHASE_END) {
       const fresh = newSeason(game.state.seed + 1);
       Object.assign(game.state, fresh);
       beginSeason(game.state);
     }
+  };
+
+  /** From the title: forget the saved season and start a fresh one. */
+  game.startFresh = () => {
+    if (game.state.phase !== PHASE_TITLE) return;
+    game.saved = null;
+    clearSave();
+    game.start();
   };
 
   /** Advance past whatever screen is up (title, night, end), as Enter does. */

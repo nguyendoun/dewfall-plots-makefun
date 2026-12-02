@@ -48,6 +48,11 @@ export function bindInput(canvas, game, view) {
   window.addEventListener('keydown', (e) => {
     unlockAudio();
     const k = e.key;
+    if (k === 'Backspace' && game.state.phase === 'title') {
+      game.startFresh();
+      e.preventDefault();
+      return;
+    }
     if (KEYS.sleep.includes(k) || (k === ' ' && game.state.phase !== 'day')) {
       game.proceed();
       e.preventDefault();
